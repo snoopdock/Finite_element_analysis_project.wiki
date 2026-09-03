@@ -1,5 +1,3 @@
-# Design Decisions & Audits
-
 This page documents the key design decisions made during development and the findings from code audits. Each decision includes the rationale, the alternatives considered, and the academic or industrial reference that informed it.
 
 ## Why Document Design Decisions?
