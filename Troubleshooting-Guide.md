@@ -1,4 +1,3 @@
-# Troubleshooting Guide
 
 This guide covers every error we encountered while building this pipeline, with root causes, fixes, and the code that resolves them.
 
