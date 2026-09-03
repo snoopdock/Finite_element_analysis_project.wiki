@@ -1,4 +1,4 @@
-# Architecture Overview
+
 
 ## The Two-Layer Problem
 
