@@ -1,5 +1,3 @@
-# The Response Extraction Problem
-
 ## The Problem in Practice
 
 Different LLM providers return the generated text in **different locations** within their API response JSON. There is no universal standard. Hardcoding a single path breaks when:
