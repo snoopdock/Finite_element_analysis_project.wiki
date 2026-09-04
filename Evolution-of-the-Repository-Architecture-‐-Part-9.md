@@ -1,106 +1,64 @@
-# Evolution of the Repository Architecture
-
-# Part 9 --- Automatic Architecture Timeline and Decision Map System (Future Proposal)
+# Part 9 — Automatic Architecture Timeline and Decision Map System (Future Proposal)
 
 ## 1. Introduction
 
-During R8, one important difficulty became visible:
+During R8, one real difficulty became obvious: the repository contained a lot of genuinely valuable decisions, but actually understanding their history meant manually connecting discussions, commits, contracts, audit scripts, and implementation changes by hand. That's slow, and it's exactly the kind of thing that quietly stops happening once people get busy.
 
-The repository contained many valuable decisions, but understanding
-their history required manually connecting:
+Git gives you a history of code changes — what changed, when, and by whom. But architecture needs something a bit different: a history of *reasons and meanings*. A commit can tell you a file changed and how many lines were added or removed. It can't tell you why the change was needed, what problem it was solving, what alternatives got rejected along the way, or what rule future developers are supposed to preserve going forward.
 
--   discussions;
--   commits;
--   contracts;
--   audit scripts;
--   implementation changes;
--   design decisions.
+That gap is the motivation for a possible future project:
 
-Git provides a history of code changes.
+> Build an automatic architecture timeline and decision map that connects repository changes to their architectural meaning.
 
-However, architecture requires a history of **reasons and meanings**.
-
-A commit can tell us:
-
-    File changed.
-    Lines added.
-    Lines removed.
-
-But architecture questions are different:
-
-    Why was this change needed?
-
-    What problem was it solving?
-
-    What alternatives were rejected?
-
-    What rule should future developers preserve?
-
-This motivates a possible future project:
-
-> Build an automatic architecture timeline and decision map that
-> connects repository changes with their architectural meaning.
-
-This is not intended to replace engineering judgment. It is intended to
-preserve and organize architectural memory.
+To be clear about scope: this isn't meant to replace engineering judgment. It's meant to preserve and organize architectural memory that would otherwise just fade over time.
 
 ------------------------------------------------------------------------
 
-# 2. The Difference Between Git History and Architecture History
+## 2. Git history vs. architecture history
 
-## Git history
+**Git history** answers "what changed?" For example:
 
-Git answers:
+```
+commit 3370a90
 
-    What changed?
+modified:
 
-Example:
+analysis/research_planning_decision.py
+```
 
-    commit 3370a90
+That's useful, but incomplete on its own.
 
-    modified:
+**Architecture history** answers "why did it change?" For example:
 
-    analysis/research_planning_decision.py
+```
+Problem:
 
-Useful, but incomplete.
-
-------------------------------------------------------------------------
-
-## Architecture history
-
-Architecture history answers:
-
-    Why did it change?
-
-Example:
-
-    Problem:
-
-    Provider failures were being confused with scientific uncertainty.
+Provider failures were being confused with scientific uncertainty.
 
 
-    Decision:
+Decision:
 
-    Create a bounded research planning evaluator.
-
-
-    Implementation:
-
-    research_planning_decision.py
+Create a bounded research planning evaluator.
 
 
-    Validation:
+Implementation:
 
-    20 tests + architecture audit.
+research_planning_decision.py
 
 
-    Lesson:
+Validation:
 
-    Process state should not directly modify scientific state.
+20 tests + architecture audit.
 
-The difference:
 
-``` mermaid
+Lesson:
+
+Process state should not directly modify scientific state.
+```
+
+The difference between the two:
+
+```mermaid
 flowchart LR
 
 A[Git History]
@@ -118,15 +76,11 @@ B --> G[Lessons]
 
 ------------------------------------------------------------------------
 
-# 3. The Concept of Architecture Memory
+## 3. Architecture memory as a concept
 
-A mature repository does not only store code.
+A mature repository ends up storing more than just code — it needs to store reasoning too. A rough model for what that could look like:
 
-It stores reasoning.
-
-A possible architecture memory model:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 P[Problem]
@@ -150,52 +104,35 @@ A --> L
 L --> D
 ```
 
-This creates a connected history:
+This creates a chain that's actually traceable end to end:
 
-    Problem
-       ↓
-    Decision
-       ↓
-    Implementation
-       ↓
-    Validation
-       ↓
-    Lesson
-
-------------------------------------------------------------------------
-
-# 4. Why Automatic Generation Is Useful
-
-Manually creating architecture timelines has problems:
-
--   it is slow;
--   information is forgotten;
--   relationships are missed;
--   older decisions become difficult to discover.
-
-Automation can help collect:
-
--   commit metadata;
--   changed files;
--   decision documents;
--   contracts;
--   audit results.
-
-The goal is not:
-
-    AI decides architecture.
-
-The goal is:
-
-    AI helps recover and organize architecture knowledge.
+```
+Problem
+   ↓
+Decision
+   ↓
+Implementation
+   ↓
+Validation
+   ↓
+Lesson
+```
 
 ------------------------------------------------------------------------
 
-# 5. Possible Future Architecture
+## 4. Why doing this automatically is worth the effort
 
-A future system could contain several extractors.
+Building architecture timelines by hand has some fairly obvious problems — it's slow, information gets forgotten between the event and when someone writes it down, relationships between decisions get missed, and older decisions become genuinely hard to rediscover once enough time has passed.
 
-``` mermaid
+Automation can help by collecting commit metadata, changed files, decision documents, contracts, and audit results in one place. Worth being clear about what the goal is *not*: the goal isn't "the AI decides the architecture." The goal is closer to "the AI helps recover and organize architecture knowledge that a human already produced but that would otherwise get lost."
+
+------------------------------------------------------------------------
+
+## 5. A rough shape for a future system
+
+A future version of this could involve several extractors feeding into a shared structure:
+
+```mermaid
 flowchart LR
 
 A[Git Repository]
@@ -228,49 +165,45 @@ F --> G
 
 ------------------------------------------------------------------------
 
-# 6. Core Data Model
+## 6. A simple starting data model
 
-A simple first model could contain:
+A first version doesn't need to be elaborate. A few basic record types would go a long way.
 
-## Problem
+**Problem:**
 
-``` yaml
+```yaml
 problem_id:
 description:
 context:
 date:
 ```
 
-Example:
+For example:
 
-``` yaml
+```yaml
 problem_id: R8-provider-failure
 description: Retrieval failures were not separated from scientific uncertainty.
 ```
 
-------------------------------------------------------------------------
+**Architecture Decision:**
 
-## Architecture Decision
-
-``` yaml
+```yaml
 decision_id:
 title:
 rationale:
 alternatives_rejected:
 ```
 
-Example:
+For example:
 
-``` yaml
+```yaml
 decision_id: R8.7.1.2
 title: Acquisition execution provenance decision
 ```
 
-------------------------------------------------------------------------
+**Commit:**
 
-## Commit
-
-``` yaml
+```yaml
 commit_hash:
 date:
 author:
@@ -278,28 +211,17 @@ files_changed:
 message:
 ```
 
-------------------------------------------------------------------------
+**Artifact** (contracts, code, tests, audit scripts):
 
-## Artifact
-
-Represents:
-
--   contracts;
--   code;
--   tests;
--   audit scripts.
-
-``` yaml
+```yaml
 artifact_type:
 path:
 related_decision:
 ```
 
-------------------------------------------------------------------------
+**Audit:**
 
-## Audit
-
-``` yaml
+```yaml
 audit_name:
 result:
 checks:
@@ -307,19 +229,19 @@ checks:
 
 ------------------------------------------------------------------------
 
-# 7. Python Example: Extracting Git History
+## 7. A basic Python example: pulling git history
 
-A simple first version could use GitPython.
+A first version of the commit extractor could be built with GitPython.
 
-Install:
+Install it with:
 
-``` bash
+```bash
 pip install GitPython
 ```
 
-Example:
+A minimal example:
 
-``` python
+```python
 from git import Repo
 
 repo = Repo(".")
@@ -330,17 +252,15 @@ for commit in repo.iter_commits():
     print(commit.message)
 ```
 
-This provides basic history.
+That gives basic history — nothing structured yet, but a starting point.
 
 ------------------------------------------------------------------------
 
-# 8. Extracting Changed Files
+## 8. Extracting which files each commit touched
 
-Architecture relationships require knowing what each commit modified.
+Architecture relationships depend on knowing what each commit actually modified, not just that a commit happened:
 
-Example:
-
-``` python
+```python
 from git import Repo
 
 repo = Repo(".")
@@ -351,20 +271,20 @@ for file_name in commit.stats.files:
     print(file_name)
 ```
 
-Output example:
+Which might output something like:
 
-    analysis/research_planning_decision.py
-    tests/test_research_planning_decision.py
+```
+analysis/research_planning_decision.py
+tests/test_research_planning_decision.py
+```
 
 ------------------------------------------------------------------------
 
-# 9. Creating Timeline Objects
+## 9. Turning this into structured timeline objects
 
-The extracted information can become structured data.
+The extracted information can be shaped into something more usable downstream:
 
-Example:
-
-``` python
+```python
 timeline_event = {
     "commit": commit.hexsha,
     "date": str(commit.committed_datetime),
@@ -373,29 +293,21 @@ timeline_event = {
 }
 ```
 
-A timeline renderer can later consume these objects.
+A timeline renderer, built separately, could then take a list of these objects and turn them into an actual visual timeline.
 
 ------------------------------------------------------------------------
 
-# 10. Connecting Commits to Decisions
+## 10. Connecting commits back to decisions
 
-A common approach is using identifiers.
+A reasonably simple approach here is matching on identifiers already present in commit messages. If a commit message reads:
 
-Example:
+```
+R8.7.2 define AcquisitionRequest contract
+```
 
-Commit message:
+the system could search a `specs/decisions/` directory for files matching `R8.7.2*`, and link them:
 
-    R8.7.2 define AcquisitionRequest contract
-
-The system searches:
-
-    specs/decisions/
-
-    R8.7.2*
-
-and creates:
-
-``` mermaid
+```mermaid
 flowchart LR
 
 C[Commit]
@@ -409,17 +321,36 @@ C --> D
 D --> F
 ```
 
+A slightly more thorough version of that matching logic in Python might look like:
+
+```python
+import re
+from pathlib import Path
+
+def find_decision_id(commit_message):
+    # Looks for something like "R8.7.2" at the start of a commit message
+    match = re.match(r"^(R\d+(?:\.\d+)*)", commit_message.strip())
+    return match.group(1) if match else None
+
+
+def find_related_decision_files(decision_id, decisions_dir="specs/decisions"):
+    pattern = f"{decision_id}*"
+    return list(Path(decisions_dir).glob(pattern))
+
+
+decision_id = find_decision_id("R8.7.2 define AcquisitionRequest contract")
+related_files = find_related_decision_files(decision_id)
+```
+
+This is a starting point, not a finished tool — real commit messages won't always be this tidy, so a production version would need to handle messages that don't follow the convention.
+
 ------------------------------------------------------------------------
 
-# 11. Moving From Timeline to Knowledge Graph
+## 11. Moving from a timeline to a knowledge graph
 
-A timeline shows order.
+A timeline shows order — what happened, and when. A graph shows relationships — what caused what, and what depends on what:
 
-A graph shows relationships.
-
-Example:
-
-``` mermaid
+```mermaid
 graph TD
 
 Problem --> Decision
@@ -433,259 +364,65 @@ Decision --> Audit
 Audit --> Lesson
 ```
 
-A graph database could represent:
-
-Nodes:
-
--   problems;
--   decisions;
--   commits;
--   files;
--   contracts;
--   audits.
-
-Edges:
-
--   solved_by;
--   implemented_by;
--   validated_by;
--   depends_on.
+A graph database could represent problems, decisions, commits, files, contracts, and audits as nodes, connected by edges like `solved_by`, `implemented_by`, `validated_by`, and `depends_on`.
 
 ------------------------------------------------------------------------
 
-# 12. Important Concepts Behind This Project
+## 12. The ideas this project builds on
 
-## Architecture Decision Records (ADR)
+**Architecture Decision Records (ADRs)** exist specifically to preserve *why* a decision was made — without them, the code survives but the reasoning behind it tends to disappear.
 
-ADRs preserve why decisions were made.
+**Event sourcing** treats changes as meaningful historical events rather than just overwritten state, which maps closely onto how architecture history should probably be modeled too.
 
-Without them:
+**Provenance models** answer "where did this piece of information come from?" — the same basic idea applies just as well to a design decision as it does to a piece of evidence.
 
-    code survives
-    reason disappears
+**Knowledge graphs** are a natural fit for representing chains like decision → commit → file → test, where the relationships matter as much as the individual pieces.
 
-Reference:
+**Software archaeology** is the practice of studying how a system evolved over time, and is useful for exactly the question this whole project is trying to make easier to answer: why does this strange-looking component exist?
 
-Michael Nygard.
-
-"Documenting Architecture Decisions."
-
-https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
-
-------------------------------------------------------------------------
-
-## Event Sourcing
-
-Event sourcing treats changes as meaningful historical events.
-
-The concept is useful because architecture history is also a sequence of
-decisions.
-
-Reference:
-
-Martin Fowler.
-
-"Event Sourcing."
-
-https://martinfowler.com/eaaDev/EventSourcing.html
+**Further reading:**
+- Nygard, Michael. "Documenting Architecture Decisions." https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- Fowler, Martin. "Event Sourcing." https://martinfowler.com/eaaDev/EventSourcing.html
+- W3C. *PROV-DM: The PROV Data Model.* https://www.w3.org/TR/prov-dm/
+- Evans, Eric. *Domain-Driven Design: Tackling Complexity in the Heart of Software.* Addison-Wesley, 2003.
 
 ------------------------------------------------------------------------
 
-## Provenance Models
+## 13. A possible rollout, phase by phase
 
-Provenance answers:
+**Phase 1 — basic timeline.** Just get from git to a JSON timeline: commits, dates, files touched. Nothing fancy yet.
 
-    Where did this information come from?
+**Phase 2 — decision linking.** Start connecting commits to the ADRs they relate to.
 
-The same idea applies to architecture:
+**Phase 3 — contract and audit linking.** Extend the chain to decision → contract → audit.
 
-    Where did this design decision come from?
+**Phase 4 — knowledge graph.** Bring all of this together into an actual architecture memory graph.
 
-Reference:
-
-W3C PROV Data Model.
-
-https://www.w3.org/TR/prov-dm/
+**Phase 5 — visualization.** Generate timelines, decision trees, and dependency maps that people can actually browse.
 
 ------------------------------------------------------------------------
 
-## Knowledge Graphs
+## 14. What this can't do
 
-Knowledge graphs represent entities and relationships.
+Automation has real limits here. A system built this way can't know *why* a developer chose a particular design unless that reasoning was written down somewhere in the first place — it can't infer intent from a diff alone.
 
-Useful for:
-
-    Decision → Commit → File → Test
+So automation can extract and organize information, but it can't replace actual architecture discussions, design reviews, or engineering judgment. The most realistic split of responsibility is: a human creates the reasoning, and automation preserves and connects it so it doesn't get lost.
 
 ------------------------------------------------------------------------
 
-## Software Archaeology
+## References and further reading
 
-Software archaeology studies how systems evolved.
-
-It helps answer:
-
-    Why does this strange-looking component exist?
-
-------------------------------------------------------------------------
-
-# 13. Possible Development Roadmap
-
-## Phase 1 --- Basic timeline
-
-Goal:
-
-    Git → JSON timeline
-
-Extract:
-
--   commits;
--   dates;
--   files.
+- Nygard, Michael. "Documenting Architecture Decisions." https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- Fowler, Martin. "Event Sourcing." https://martinfowler.com/eaaDev/EventSourcing.html
+- W3C. *PROV-DM: The PROV Data Model.* https://www.w3.org/TR/prov-dm/
+- Evans, Eric. *Domain-Driven Design: Tackling Complexity in the Heart of Software.* Addison-Wesley, 2003.
 
 ------------------------------------------------------------------------
 
-## Phase 2 --- Decision linking
+## Summary
 
-Add:
+This future project starts from a fairly simple observation: a repository holds more than code. It holds decisions, assumptions, alternatives that got rejected along the way, and lessons that were learned the hard way.
 
-    Commits → ADRs
+The goal is to turn plain git history into actual architecture memory, by connecting problem → decision → commit → implementation → audit → lesson into one traceable chain.
 
-------------------------------------------------------------------------
-
-## Phase 3 --- Contract and audit linking
-
-Add:
-
-    Decision
-       ↓
-    Contract
-       ↓
-    Audit
-
-------------------------------------------------------------------------
-
-## Phase 4 --- Knowledge graph
-
-Create:
-
-    Architecture Memory Graph
-
-------------------------------------------------------------------------
-
-## Phase 5 --- Visualization
-
-Generate:
-
--   timelines;
--   decision trees;
--   dependency maps.
-
-------------------------------------------------------------------------
-
-# 14. Important Limitations
-
-Automation has limits.
-
-A system cannot always know:
-
-    Why did a developer choose this design?
-
-unless that information exists somewhere.
-
-Therefore:
-
-Automation can extract and organize.
-
-It cannot replace:
-
--   architecture discussions;
--   design reviews;
--   engineering judgment.
-
-The best approach is:
-
-    Human creates reasoning.
-
-    Automation preserves and connects it.
-
-------------------------------------------------------------------------
-
-# References and Further Reading
-
-## Architecture Decision Records
-
-Nygard, Michael.
-
-"Documenting Architecture Decisions."
-
-https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
-
-------------------------------------------------------------------------
-
-## Event Sourcing
-
-Fowler, Martin.
-
-"Event Sourcing."
-
-https://martinfowler.com/eaaDev/EventSourcing.html
-
-------------------------------------------------------------------------
-
-## PROV Data Model
-
-W3C.
-
-https://www.w3.org/TR/prov-dm/
-
-------------------------------------------------------------------------
-
-## Domain-Driven Design
-
-Evans, Eric.
-
-*Domain-Driven Design: Tackling Complexity in the Heart of Software.*
-
-Addison-Wesley, 2003.
-
-------------------------------------------------------------------------
-
-# Summary
-
-The future architecture timeline project is based on a simple
-observation:
-
-A repository contains more than code.
-
-It contains:
-
--   decisions;
--   assumptions;
--   rejected alternatives;
--   lessons.
-
-The goal is to transform:
-
-    Git history
-
-into:
-
-    Architecture memory
-
-by connecting:
-
-    Problem
-     ↓
-    Decision
-     ↓
-    Commit
-     ↓
-    Implementation
-     ↓
-    Audit
-     ↓
-    Lesson
-
-This would make future restructuring safer because architectural
-knowledge would remain connected to the code that created it.
+If it works, future restructuring gets safer, because the architectural reasoning behind a piece of code stays connected to the code itself, instead of living only in someone's memory or in a chat thread that's hard to find again later.
