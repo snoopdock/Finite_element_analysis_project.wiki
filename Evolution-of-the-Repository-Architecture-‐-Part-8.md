@@ -1,118 +1,42 @@
-# Evolution of the Repository Architecture
-
-# Part 8 --- Future Architecture Review Method
+# Part 8 — Future Architecture Review Method
 
 ## 1. Introduction
 
-The previous parts described how the repository evolved from a
-scientific information system into a system with explicit boundaries
-between:
+The previous parts covered how the repository moved from a purely scientific information system into one with explicit boundaries between scientific reasoning, retrieval processes, planning, execution, and provenance.
 
--   scientific reasoning;
--   retrieval processes;
--   planning;
--   execution;
--   provenance.
+There's a natural question left over after all of that:
 
-However, a new challenge appears after R8:
+> How should the repository keep evolving without running into the same architectural problems again?
 
-> How should the repository continue evolving without repeating the same
-> architectural problems?
+This part isn't about defining what comes after R8. It's a review method — something to actually use when future changes are being considered, so the same category of mistake doesn't quietly reappear in a new form.
 
-The purpose of this document is not to define the next development
-stage. It describes a review method that can be used when future changes
-are considered.
-
-The main lesson from R8 is:
-
-    Before adding capability,
-    understand the meaning structure of the existing system.
+The main lesson carried over from R8 is simple to state: before adding new capability, take the time to understand the meaning structure of the system as it already exists.
 
 ------------------------------------------------------------------------
 
-# 2. Why Architecture Review Becomes Necessary
+## 2. Why architecture review becomes necessary as things grow
 
-As repositories grow, several problems naturally appear:
+As any repository grows, a fairly predictable set of problems tends to show up: multiple components start solving similar problems without anyone planning it that way, concepts start overlapping, responsibilities get fuzzy at the edges, old decisions get forgotten, and new developers end up with no way to know why a particular boundary exists in the first place.
 
--   multiple components may solve similar problems;
--   concepts may overlap;
--   responsibilities may become unclear;
--   old decisions may be forgotten;
--   new developers may not know why boundaries exist.
-
-A system can still function while slowly accumulating hidden complexity.
-
-A review process helps identify these issues before they become
-expensive.
+None of this stops the system from working day to day — it can keep functioning fine while quietly accumulating hidden complexity underneath. A review process is what catches this early, before it becomes expensive to untangle.
 
 ------------------------------------------------------------------------
 
-# 3. Reviewing Architecture Through Questions
+## 3. Reviewing architecture by asking questions, not reading files
 
-Instead of starting with files and classes, review should begin with
-questions.
+Instead of starting with a list of files and classes, it's more useful to start with a short set of questions about each component.
 
-## Question 1
+**Question 1 — what problem does this component actually solve?** Take `CorrectionPlanner` as an example: does it solve scientific verification problems, or retrieval planning problems? The answer determines who should own it and what it's allowed to touch.
 
-What problem does this component solve?
+**Question 2 — what information does this component own?** `EvidenceRecord`, for instance, owns source-level provenance. It shouldn't automatically become responsible for execution history too, just because the two are related.
 
-Example:
-
-    CorrectionPlanner
-
-Question:
-
-Does it solve:
-
-    scientific verification problems
-
-or:
-
-    retrieval planning problems
-
-The answer determines ownership.
+**Question 3 — what authority does this component actually have?** A retrieval component might legitimately know that a provider is unavailable. It shouldn't be the one deciding that scientific confidence should drop as a result — that's a different kind of authority entirely.
 
 ------------------------------------------------------------------------
 
-## Question 2
+## 4. A workflow for future reviews
 
-What information does this component own?
-
-Example:
-
-    EvidenceRecord
-
-Owns:
-
-    source-level provenance
-
-It should not automatically become responsible for:
-
-    execution history
-
-------------------------------------------------------------------------
-
-## Question 3
-
-What authority does this component have?
-
-Examples:
-
-A retrieval component may know:
-
-    provider unavailable
-
-It should not decide:
-
-    scientific confidence decreases
-
-------------------------------------------------------------------------
-
-# 4. Architecture Review Workflow
-
-A future review process can follow:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Identify Change]
@@ -140,22 +64,13 @@ F --> G
 
 ------------------------------------------------------------------------
 
-# 5. Creating an Architecture Timeline
+## 5. Building an architecture timeline
 
-One useful future improvement is automatically generating a timeline of
-architectural decisions.
+One useful improvement for the future would be generating a timeline of architectural decisions automatically, rather than relying on people remembering them. The point isn't just "what changed" — it's "why did it change," which is the part that's usually lost first.
 
-The goal is not only:
+A timeline entry should connect a problem to a decision, to an implementation, to an audit, and to whatever lesson came out of it:
 
-    What changed?
-
-but:
-
-    Why did it change?
-
-A timeline should connect:
-
-``` mermaid
+```mermaid
 flowchart LR
 
 A[Problem]
@@ -175,42 +90,32 @@ C --> D
 D --> E
 ```
 
-Example:
+As a concrete example, drawn from earlier parts of this series:
 
-    Problem:
-    Retrieval failures lacked proper ownership.
+```
+Problem:
+Retrieval failures lacked proper ownership.
 
-    Decision:
-    Create planning boundary.
+Decision:
+Create a planning boundary.
 
-    Implementation:
-    ResearchPlanningSignal.
+Implementation:
+ResearchPlanningSignal.
 
-    Audit:
-    Verify scientific isolation.
+Audit:
+Verify scientific isolation.
 
-    Lesson:
-    Process information should not become scientific state.
+Lesson:
+Process information should not become scientific state.
+```
 
 ------------------------------------------------------------------------
 
-# 6. Architecture Memory
+## 6. Architecture memory
 
-Large repositories need memory of decisions.
+Large repositories need some form of memory around their own decisions — architecture decisions, alternatives that were rejected and why, contracts, audit rules, and the reasoning that led to each of them. Without this, future changes tend to accidentally recreate mistakes that were already worked through once before, just because nobody could find the earlier reasoning.
 
-Useful records include:
-
--   architecture decisions;
--   rejected alternatives;
--   contracts;
--   audit rules;
--   historical reasoning.
-
-Without this memory, future changes may recreate old mistakes.
-
-A simple model:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Architecture Decision]
@@ -228,51 +133,25 @@ C --> D
 D --> A
 ```
 
-The repository becomes easier to maintain because decisions remain
-discoverable.
+Keeping this loop closed is what makes a repository stay maintainable as it grows — decisions remain discoverable instead of getting buried in old commit messages nobody reads anymore.
 
 ------------------------------------------------------------------------
 
-# 7. Automated Repository Analysis
+## 7. Where automation could help
 
-The R8 experience also suggests that some review tasks can be automated.
+Some parts of a review process are realistic to automate, at least partially.
 
-Examples:
+**Concept duplication detection** — finding cases where similar names are being used with different meanings. "Priority" showing up as scientific priority, execution priority, and retrieval priority in different places is exactly the kind of thing this could catch automatically.
 
-## Concept duplication detection
+**Boundary violation detection** — flagging cases where, for example, a retrieval module is directly modifying scientific confidence, which should never happen given the boundaries described earlier in this series.
 
-Find cases where similar names have different meanings.
-
-Example:
-
-    priority
-
-    scientific priority
-    execution priority
-    retrieval priority
+**Provenance checks** — verifying that important objects still maintain proper traceability back to where they came from, rather than that link quietly getting dropped somewhere along the way.
 
 ------------------------------------------------------------------------
 
-## Boundary violation detection
+## 8. Using the context-first method going forward
 
-Example:
-
-A retrieval module directly modifying scientific confidence would be
-suspicious.
-
-------------------------------------------------------------------------
-
-## Provenance checks
-
-Verify that important objects maintain traceability.
-
-------------------------------------------------------------------------
-
-# 8. Using the Context-First Method for Future Changes
-
-Future architectural changes should follow:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[New Problem]
@@ -301,112 +180,37 @@ F --> G
 G --> H
 ```
 
-The goal is not to avoid all changes.
-
-The goal is to make changes for the right reasons.
+The goal here was never to avoid all future changes — it's to make sure changes happen for the right reasons, with the reasoning behind them actually written down somewhere.
 
 ------------------------------------------------------------------------
 
-# 9. What This Method Does Not Mean
+## 9. What this method is not
 
-This approach does not mean:
-
--   every small bug needs a new abstraction;
--   every feature needs a long design phase;
--   existing code should never be modified.
-
-The method is most useful when:
-
--   multiple domains interact;
--   meaning is ambiguous;
--   provenance matters;
--   future maintenance is expected.
+This isn't a claim that every small bug needs a brand-new abstraction, that every feature needs a long design phase before anyone writes code, or that existing code should never be touched again. It's most useful specifically when multiple domains interact with each other, when meaning is genuinely ambiguous, when provenance matters, or when the thing being built is expected to stick around and get maintained for a while.
 
 ------------------------------------------------------------------------
 
-# 10. Relationship to Software Engineering Practices
+## 10. How this connects to established practice
 
-## Architecture Decision Records
+**Architecture Decision Records** preserve the reasoning behind a decision, not just its outcome — so a future developer can understand *why* a boundary exists, not only that it does.
 
-Architecture decisions preserve reasoning.
+**Domain-Driven Design** points out that different contexts can legitimately use the same word differently. The fix for that isn't always renaming things — sometimes it's just making the boundary between the contexts explicit instead.
 
-A future developer can understand:
+**Software evolution** in general is the result of a long sequence of accumulated decisions. Understanding those decisions, rather than rediscovering them the hard way each time, is what reduces unnecessary redesign work later.
 
-    why this boundary exists
-
-not only:
-
-    what code exists
-
-------------------------------------------------------------------------
-
-## Domain-Driven Design
-
-Different contexts may use the same words differently.
-
-The solution is not always renaming.
-
-Sometimes the solution is explicit boundaries.
+**Further reading:**
+- Nygard, Michael. "Documenting Architecture Decisions." https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- Evans, Eric. *Domain-Driven Design: Tackling Complexity in the Heart of Software.* Addison-Wesley, 2003.
+- Bass, Len; Clements, Paul; Kazman, Rick. *Software Architecture in Practice.* Addison-Wesley.
 
 ------------------------------------------------------------------------
 
-## Software Evolution
+## Summary
 
-Large systems evolve through accumulated decisions.
+The lasting outcome of R8 wasn't just a set of new components — it was a repeatable way to approach whatever complexity shows up next.
 
-Understanding those decisions reduces unnecessary redesign.
+The repository can keep evolving in a healthy way by repeatedly asking a small set of questions: what does this information actually mean, who owns it, where is it allowed to travel, where does it have to stop, and how do we know the boundary is still holding up over time?
 
-------------------------------------------------------------------------
+That's what turns architecture growth into something driven by understanding, rather than an accumulation of patches nobody fully remembers the reasons for.
 
-# References and Further Reading
-
-## Architecture Decision Records
-
-Nygard, Michael.
-
-"Documenting Architecture Decisions."
-
-https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
-
-------------------------------------------------------------------------
-
-## Domain-Driven Design
-
-Evans, Eric.
-
-*Domain-Driven Design: Tackling Complexity in the Heart of Software.*
-
-Addison-Wesley, 2003.
-
-------------------------------------------------------------------------
-
-## Software Architecture
-
-Bass, Len; Clements, Paul; Kazman, Rick.
-
-*Software Architecture in Practice.*
-
-Addison-Wesley.
-
-------------------------------------------------------------------------
-
-# Summary
-
-The main outcome of R8 was not only a set of new components.
-
-It provided a way to approach future complexity.
-
-The repository can continue evolving by repeatedly asking:
-
-    What does this information mean?
-
-    Who owns it?
-
-    Where should it travel?
-
-    Where should it stop?
-
-    How do we know the boundary remains valid?
-
-This creates a development process where architecture grows through
-understanding rather than accumulation of patches.
+The final part of this series looks at one specific way to support this process going forward: an automatic architecture timeline and decision map.
