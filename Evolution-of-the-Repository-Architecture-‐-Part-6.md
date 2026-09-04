@@ -1,36 +1,24 @@
-# Part 6 --- Lessons Learned From R8: Moving From Patching Toward Context-First Problem Solving
+# Part 6 — Lessons Learned From R8: Moving From Patching Toward Context-First Problem Solving
 
 ## 1. Introduction
 
-One of the most valuable outcomes of R8 was not only the new
-architecture.
+One of the more useful things to come out of R8 wasn't the architecture itself — it was a better sense of how to approach complex changes in general.
 
-The more important result was discovering a better way to approach
-complex changes.
+A few things kept happening during R8 where the first visible problem turned out not to be the real problem: a failing audit didn't always mean the contract was wrong, an existing component wasn't always the right place to put new functionality, adding more fields wasn't always an improvement, and copying information between domains kept creating hidden problems that weren't obvious until later.
 
-During R8, several situations appeared where the first visible problem
-was not the real problem.
+That pattern led to a more general question worth asking on any future change:
 
-Examples:
+> How can architectural problems get solved by understanding what they actually mean first, instead of applying one local fix after another?
 
--   a failing audit did not always mean the contract was wrong;
--   an existing component was not always the correct place for new
-    functionality;
--   adding more fields was not always better;
--   copying information between domains could create hidden problems.
-
-These experiences led to a more general question:
-
-> How can architectural problems be solved by understanding their
-> meaning first, instead of repeatedly applying local fixes?
+**Further reading:** Meadows, Donella H. *Thinking in Systems: A Primer.* Chelsea Green Publishing, 2008 — a good general treatment of why understanding a system's structure tends to matter more than reacting to its symptoms one at a time.
 
 ------------------------------------------------------------------------
 
-# 2. The Problem With Patch-Driven Development
+## 2. What's wrong with patch-driven development
 
-A common development pattern is:
+A common pattern looks like this:
 
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Problem appears]
@@ -50,37 +38,17 @@ C --> D
 D --> E
 ```
 
-This approach is sometimes necessary for urgent bugs.
-
-However, for architecture, it can create problems.
-
-A patch usually answers:
-
-    How do we make this case work?
-
-but architecture requires asking:
-
-    Why does this case exist?
+For an urgent bug, this is sometimes exactly the right call — you fix the thing on fire and figure out the rest later. But for architecture, doing this repeatedly tends to cause trouble, because a patch usually answers "how do we make this specific case work?" while architecture actually needs someone to ask "why does this case exist in the first place?" Those are different questions, and only one of them prevents the same problem from showing up again in a slightly different form next month.
 
 ------------------------------------------------------------------------
 
-# 3. Example From R8: Audit Failures
+## 3. A concrete example from R8: the audit that failed
 
-During R8.7.2, the acquisition adapter contract audit initially failed.
+During R8.7.2, the acquisition adapter contract audit failed on the first run. The tempting immediate reaction would have been to just reword the contract until it matched whatever the audit was checking for. That would have been the wrong move.
 
-The first reaction could have been:
+The better question was: why did the audit actually fail? There were two real possibilities:
 
-    Make the contract wording match the audit.
-
-That would have been the wrong approach.
-
-The correct investigation was:
-
-    Why did the audit fail?
-
-Two possibilities existed:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Audit Failure]
@@ -94,23 +62,15 @@ A --> B
 A --> C
 ```
 
-Only after determining the cause should a change be made.
-
-In this case, the problem was mainly the audit implementation.
-
-The contract already expressed the required architecture.
-
-The fix belonged in the audit, not the architecture.
+Only after figuring out which of these was actually true should any change get made. In this particular case, the real issue turned out to be the audit's implementation — the contract already expressed the required architecture correctly, but the audit was looking for the wrong wording. The fix belonged in the audit, not in the architecture it was checking.
 
 ------------------------------------------------------------------------
 
-# 4. The New Failure Classification Rule
+## 4. A rule that came out of this: classify the failure first
 
-A useful rule emerged:
+Every failure is worth sorting into a category before touching anything:
 
-Every failure should first be classified.
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Failure]
@@ -131,55 +91,23 @@ B --> D
 B --> E
 ```
 
-The response depends on the category.
+The right response depends entirely on which category it falls into.
 
-## Architecture gap
+**Architecture gap** — for example, no object exists yet to represent acquisition execution provenance. The fix here is to create a new boundary or concept, not to bend an existing one to fit.
 
-Example:
+**Implementation defect** — for example, the translator is producing incorrect output. The fix is straightforward: fix the implementation.
 
-    No object exists to represent acquisition execution provenance.
+**Audit recognition problem** — for example, the contract already contains the rule, but the audit is searching for the wrong phrasing. The fix is to improve the audit logic, not to change the contract to match a brittle check.
 
-Solution:
-
-    Create a new boundary or concept.
+Skipping this classification step and just reacting to whichever failure is loudest tends to produce the wrong kind of fix — usually one that patches the symptom in the wrong layer.
 
 ------------------------------------------------------------------------
 
-## Implementation defect
+## 5. The context-first method, roughly
 
-Example:
+The main takeaway from R8 boils down to: don't start with code, start with meaning. The improved process looks like this:
 
-    Translator creates incorrect output.
-
-Solution:
-
-    Fix implementation.
-
-------------------------------------------------------------------------
-
-## Audit recognition problem
-
-Example:
-
-    Contract contains the rule, but audit searches the wrong wording.
-
-Solution:
-
-    Improve audit logic.
-
-------------------------------------------------------------------------
-
-# 5. The Context-First Method
-
-The main lesson from R8 was:
-
-Do not begin with code.
-
-Begin with meaning.
-
-The improved process:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Problem]
@@ -207,129 +135,37 @@ F --> G
 
 ------------------------------------------------------------------------
 
-# 6. Step 1 --- Understand the Context
+## 6. Step 1 — understand the context
 
-The first question should be:
-
-> What kind of problem is this?
-
-For example:
-
-Semantic Scholar failure.
-
-Possible interpretations:
-
-    A provider problem
-
-or:
-
-    A scientific evidence problem
-
-The context determines the answer.
-
-R8 showed that the correct interpretation was:
-
-    A retrieval process problem.
+The first question worth asking about any problem is simply: what kind of problem is this? Take "Semantic Scholar failure" as an example again — it could be read as a provider problem or as a scientific evidence problem, and the context determines which reading is correct. As covered in the earlier parts of this series, R8 concluded it was a retrieval process problem, not a scientific one, and that determination shaped everything that followed.
 
 ------------------------------------------------------------------------
 
-# 7. Step 2 --- Identify Concepts
+## 7. Step 2 — identify concepts before writing code
 
-Before creating code, identify the objects involved.
-
-Example:
-
-The early temptation:
-
-    AttentionProposal
-            ↓
-    ScientificAttention
-
-The problem:
-
-These objects represent different meanings.
-
-The better model:
-
-    AttentionProposal
-
-    ResearchPlanningSignal
-
-    ScientificAttention
-
-Each has its own role.
+Before creating anything, it helps to name the objects actually involved, rather than jumping straight to "which file needs to change." The early, tempting version of R8 would have connected `AttentionProposal` straight to `ScientificAttention` — but those represent genuinely different meanings, so a two-object model wasn't enough. The better model ended up being three separate objects — `AttentionProposal`, `ResearchPlanningSignal`, and `ScientificAttention` — each with its own role and its own boundary around it.
 
 ------------------------------------------------------------------------
 
-# 8. Step 3 --- Find Ownership
+## 8. Step 3 — find ownership
 
-A recurring R8 question was:
+A recurring question throughout R8 was: which existing component actually owns this responsibility?
 
-> Which existing component owns this responsibility?
+`CorrectionPlanner` owns scientific verification feedback — it does not own provider failure planning.
 
-Examples:
+`GapDetector` owns missing scientific topics — it does not own acquisition problems.
 
-## CorrectionPlanner
+`phase_research` owns retrieval execution — it does not own planning decisions.
 
-Owns:
-
-    Scientific verification feedback
-
-Does not own:
-
-    Provider failure planning
+None of these boundaries were arbitrary; each one reflects what the component was actually built to reason about.
 
 ------------------------------------------------------------------------
 
-## GapDetector
+## 9. Step 4 — define boundaries before integrating anything
 
-Owns:
+A common mistake looks like this: find an existing component that seems roughly related, then force the new behavior into it because it's already there and mostly works. A better approach flips the order — first understand what the component is actually responsible for, then decide honestly whether it truly owns the new problem. If it doesn't, the right move is to create a new boundary rather than stretch an old one to cover something it wasn't built for:
 
-    Missing scientific topics
-
-Does not own:
-
-    Acquisition problems
-
-------------------------------------------------------------------------
-
-## phase_research
-
-Owns:
-
-    Retrieval execution
-
-Does not own:
-
-    Planning decisions
-
-------------------------------------------------------------------------
-
-# 9. Step 4 --- Define Boundaries Before Integration
-
-A common mistake is:
-
-    Find existing component
-
-    ↓
-
-    Force new behavior into it
-
-A better approach:
-
-    Understand responsibility
-
-    ↓
-
-    Decide whether the component truly owns the problem
-
-If not:
-
-Create a boundary.
-
-Example:
-
-``` mermaid
+```mermaid
 flowchart LR
 
 A[Planning]
@@ -348,33 +184,13 @@ C --> D
 
 ------------------------------------------------------------------------
 
-# 10. Step 5 --- Prefer Semantic Fidelity Over Data Completeness
+## 10. Step 5 — prefer meaning over completeness
 
-One of the strongest lessons from R8 was the idea of controlled lossy
-translation.
+One of the stronger lessons from R8 was the value of controlled lossy translation, covered in more detail in the previous part. The common assumption — that preserving everything is automatically better design — turns out to create coupling more often than it creates value.
 
-A common assumption:
+A retrieval system might track a provider timeout, an HTTP status, a retry count, and network details. A planning system usually only needs to know that a provider access limitation occurred — nothing more. The right design puts a deliberate translation boundary between the two:
 
-    Preserve everything = better design
-
-But this can create coupling.
-
-Example:
-
-A retrieval system knows:
-
-    provider timeout
-    HTTP status
-    retry count
-    network details
-
-A planning system may only need:
-
-    provider access limitation occurred
-
-The correct design:
-
-``` mermaid
+```mermaid
 flowchart LR
 
 A[Source Domain]
@@ -388,59 +204,23 @@ A --> B
 B --> C
 ```
 
-The translation should preserve meaning, not every field.
+The translation should be optimized to preserve meaning, not to preserve every field that happens to exist on the source side.
 
 ------------------------------------------------------------------------
 
-# 11. Step 6 --- Record What Is Lost
+## 11. Step 6 — record what gets lost
 
-Lossy translation requires honesty.
+Lossy translation only works if it's honest about what didn't make it across. The system should be able to say plainly "this information was not transferred," rather than silently implying it was preserved when it wasn't.
 
-The system should know:
-
-    This information was not transferred.
-
-It should not pretend:
-
-    This information was preserved.
-
-Example:
-
-Unsupported constraint:
-
-Bad:
-
-    Constraint applied
-
-when it was ignored.
-
-Good:
-
-    Constraint requested but unsupported.
+For example, if a request specifies a provider preference that the execution layer can't actually support, the wrong thing to record is simply "provider preference applied" — because it wasn't. The right thing to record is "provider preference requested but unsupported," so nothing downstream ends up assuming a constraint was honored when it wasn't.
 
 ------------------------------------------------------------------------
 
-# 12. How This Changes Future Repository Work
+## 12. How this changes future work on the repository
 
-Before R8:
+Before R8, a new problem tended to lead straight to modifying existing code, running the tests, and fixing whatever broke. After R8, the preferred sequence looks a bit different:
 
-A new problem might lead to:
-
-    Modify existing code
-
-    ↓
-
-    Run tests
-
-    ↓
-
-    Fix failures
-
-After R8:
-
-The preferred approach becomes:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[New requirement]
@@ -463,111 +243,30 @@ D --> E
 E --> F
 ```
 
-------------------------------------------------------------------------
-
-# 13. Relationship to Existing Engineering Ideas
-
-The lessons from R8 connect with established software engineering ideas.
-
-## Domain-Driven Design
-
-Different areas of a system may use similar words with different
-meanings.
-
-Example:
-
-    priority
-
-can mean:
-
--   scientific priority;
--   execution priority;
--   retrieval priority.
-
-The context determines meaning.
+It's a bit slower up front, but it tends to avoid the kind of rework that comes from discovering halfway through implementation that the wrong component was chosen to own the new behavior.
 
 ------------------------------------------------------------------------
 
-## Clean Architecture
+## 13. How this connects to established engineering ideas
 
-Responsibilities should remain separated.
+**Domain-Driven Design.** Different parts of a system often use the same word to mean different things — "priority" can mean scientific priority, execution priority, or retrieval priority depending on where you are. Context determines the actual meaning, and pretending otherwise is where confusion creeps in.
 
-A retrieval layer should not decide scientific meaning.
+**Clean Architecture.** Responsibilities should stay separated — a retrieval layer shouldn't be deciding scientific meaning, and a scientific reasoning layer shouldn't be managing network failures.
 
-A scientific reasoning layer should not manage network failures.
+**Anti-Corruption Layers.** When two domains need to talk to each other, the translation between them should be explicit rather than implicit. This is exactly what `ResearchPlanningSignal` does, and later what `AcquisitionAdapter` does as well.
 
-------------------------------------------------------------------------
-
-## Anti-Corruption Layers
-
-When two domains communicate, translation should be explicit.
-
-This is exactly what happened with:
-
-    ResearchPlanningSignal
-
-and later:
-
-    AcquisitionAdapter
+**Further reading:**
+- Evans, Eric. *Domain-Driven Design: Tackling Complexity in the Heart of Software.* Addison-Wesley, 2003.
+- Martin, Robert C. *Clean Architecture: A Craftsman's Guide to Software Structure and Design.* Prentice Hall, 2017.
+- Nygard, Michael. "Documenting Architecture Decisions." https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- Meadows, Donella H. *Thinking in Systems: A Primer.* Chelsea Green Publishing, 2008.
 
 ------------------------------------------------------------------------
 
-# References and Further Reading
+## Summary
 
-## Domain-Driven Design
+The most reusable thing that came out of R8 isn't any specific class or contract — it's a method:
 
-Evans, Eric.
+Understand before modifying. Separate meanings before connecting components. Create boundaries before integrations. Audit the architecture itself, not just the code that implements it.
 
-*Domain-Driven Design: Tackling Complexity in the Heart of Software.*
-
-Addison-Wesley, 2003.
-
-------------------------------------------------------------------------
-
-## Clean Architecture
-
-Martin, Robert C.
-
-*Clean Architecture: A Craftsman's Guide to Software Structure and
-Design.*
-
-Prentice Hall, 2017.
-
-------------------------------------------------------------------------
-
-## Architecture Decision Records
-
-Nygard, Michael.
-
-"Documenting Architecture Decisions."
-
-https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
-
-------------------------------------------------------------------------
-
-## Systems Thinking
-
-Meadows, Donella H.
-
-*Thinking in Systems: A Primer.*
-
-Chelsea Green Publishing, 2008.
-
-------------------------------------------------------------------------
-
-# Summary
-
-The most reusable lesson from R8 is not a specific class or contract.
-
-It is a method:
-
-    Understand before modifying.
-
-    Separate meanings before connecting components.
-
-    Create boundaries before integrations.
-
-    Audit architecture, not only code.
-
-R8 turned a specific provider problem into a broader improvement in how
-future architectural decisions can be approached.
+R8 turned what started as a fairly narrow provider problem into a broader, repeatable way of approaching future architectural decisions — which is the subject of the next part.
