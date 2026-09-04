@@ -1,46 +1,28 @@
-# Part 7 --- Context-First Semantic Restructuring Method
+# Part 7 — Context-First Semantic Restructuring Method
 
 ## 1. Introduction
 
-During R8, the repository encountered a type of problem that appears
-often in complex software systems:
+During R8, the repository ran into a type of problem that shows up a lot in complex software systems: a visible technical issue was actually hiding a deeper architectural question underneath it.
 
-A visible technical issue was hiding a deeper architectural question.
+The original problem, on the surface, looked like this: a retrieval provider failed. The obvious reaction would have been to add retry logic, add a fallback, and move on. But the more useful question turned out to be:
 
-The original problem looked like:
+> What does this event actually mean inside the whole system?
 
-    A retrieval provider failed.
+That difference — between reacting to what's in front of you and asking what it means in context — is basically the line between a local fix and an architectural solution. The method described in this part grew directly out of that experience.
 
-The immediate reaction could have been:
-
-    Add retry logic.
-    Add fallback.
-    Modify retrieval code.
-
-However, the deeper question was:
-
-    What does this event mean inside the whole system?
-
-This difference separates local fixes from architectural solutions.
-
-The context-first method developed from this experience.
-
-It does not mean that every problem requires a large redesign.
-
-It means that before changing architecture, the meaning of the problem
-should be understood.
+To be clear upfront: this doesn't mean every problem needs a full redesign. It means that *before* changing architecture, it's worth taking the time to understand what the problem actually is.
 
 ------------------------------------------------------------------------
 
-# 2. The Main Idea
+## 2. The core idea
 
-The central principle is:
+Stated plainly:
 
 > Solve the meaning problem before solving the implementation problem.
 
-A typical implementation-first approach:
+A typical implementation-first approach looks like this:
 
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Requirement]
@@ -57,9 +39,9 @@ B --> C
 C --> D
 ```
 
-A context-first approach:
+A context-first approach looks like this instead:
 
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Problem]
@@ -82,54 +64,29 @@ D --> E
 E --> F
 ```
 
-The second approach spends more time understanding before modifying.
-
-This often reduces later corrections.
+The second approach spends more time up front understanding the problem before touching anything, which tends to reduce how many corrections are needed afterward.
 
 ------------------------------------------------------------------------
 
-# 3. Step 1 --- Describe the Problem Without Implementation Terms
+## 3. Step 1 — describe the problem without implementation terms
 
-The first mistake in complex systems is defining a problem too early in
-terms of code.
+A common mistake in complex systems is defining the problem in code terms far too early. Compare these two ways of stating the same underlying issue:
 
-Example:
+"Add a fallback for the Semantic Scholar failure" already assumes a specific solution before the problem has really been described.
 
-Instead of:
+"The research process is receiving incomplete acquisition information" just describes the situation, without jumping to how it should be fixed.
 
-    Add fallback to Semantic Scholar failure.
-
-Start with:
-
-    The research process receives incomplete acquisition information.
-
-The first statement assumes a solution.
-
-The second statement describes the situation.
+The second framing leaves room to actually figure out what's going on before committing to an approach.
 
 ------------------------------------------------------------------------
 
-# 4. Step 2 --- Identify the Domain of the Problem
+## 4. Step 2 — identify which domain owns the problem
 
-Many architecture problems happen because information crosses domains.
+A lot of architecture problems happen because information crosses from one domain into another without anyone noticing it happened. A useful first question to ask: which domain actually owns this piece of information?
 
-A useful first question:
+A provider failure belongs to the retrieval domain. A claim's confidence belongs to the scientific reasoning domain. They can interact with each other, but they are not the same thing, and treating them as interchangeable is where trouble starts:
 
-> Which domain owns this information?
-
-Example:
-
-A provider failure belongs to:
-
-    Retrieval domain
-
-A claim confidence belongs to:
-
-    Scientific reasoning domain
-
-They may interact, but they are not the same.
-
-``` mermaid
+```mermaid
 flowchart LR
 
 A[Retrieval Domain]
@@ -148,96 +105,36 @@ A -. no direct scientific authority .-> C
 
 ------------------------------------------------------------------------
 
-# 5. Step 3 --- Identify Concepts Before Classes
+## 5. Step 3 — identify concepts before classes
 
-A common mistake is starting with:
+A common mistake is starting with "which Python file should I change?" A better starting question is "what concept is actually missing here?"
 
-    Which Python file should change?
-
-A better question:
-
-    What concept is missing?
-
-Example from R8:
-
-Initial thought:
-
-    Modify retrieval.
-
-Discovery:
-
-Missing concepts:
-
-    ResearchPlanningSignal
-
-    ResearchPlanningDecision
-
-    AcquisitionRequest
-
-    Execution Receipt
-
-The architecture improved because the missing concepts became explicit.
+During R8, the initial instinct was something like "just modify retrieval." Digging deeper revealed that what was actually missing were several concepts that didn't exist yet: `ResearchPlanningSignal`, `ResearchPlanningDecision`, `AcquisitionRequest`, and an execution receipt. The architecture got better specifically because these missing concepts were named explicitly, instead of getting folded into whatever code happened to be nearby.
 
 ------------------------------------------------------------------------
 
-# 6. Step 4 --- Identify Ownership
+## 6. Step 4 — identify ownership
 
-Every concept should have an owner.
+Every concept should have a clear owner. A useful question to ask is: who actually has the authority to create, modify, or interpret this object?
 
-A useful question:
+| Object | Owner |
+|---|---|
+| Evidence interpretation | Scientific reasoning |
+| Retrieval execution | Retrieval system |
+| Planning decision | Planning layer |
+| Lifecycle transition | Lifecycle system |
 
-> Who has the authority to create, modify, or interpret this object?
-
-Example:
-
-  Object                    Owner
-  ------------------------- ----------------------
-  Evidence interpretation   Scientific reasoning
-  Retrieval execution       Retrieval system
-  Planning decision         Planning layer
-  Lifecycle transition      Lifecycle system
-
-Problems appear when ownership becomes unclear.
-
-Example:
-
-    Retrieval failure
-            ↓
-    Scientific confidence change
-
-The retrieval layer would accidentally control scientific meaning.
+Problems tend to show up exactly when ownership isn't clear — for instance, if a retrieval failure ends up changing scientific confidence, the retrieval layer has quietly taken on authority over scientific meaning that it was never supposed to have.
 
 ------------------------------------------------------------------------
 
-# 7. Step 5 --- Define the Boundary
+## 7. Step 5 — define the boundary
 
-Once ownership is clear, define what crosses the boundary.
+Once ownership is settled, the next question is what actually crosses the boundary between domains. The right question here is "what does the receiving domain actually need?" — not "how do we copy everything over just to be safe?"
 
-The important question:
+A retrieval system might track the provider, network status, response details, query execution data, and timing. A planning system generally only needs to know that a provider limitation occurred. Everything else stays behind:
 
-> What information does the receiving domain actually need?
-
-Not:
-
-> How do we copy everything?
-
-Example:
-
-Retrieval system:
-
-    provider
-    network status
-    response details
-    query execution data
-    timing
-
-Planning system:
-
-    provider limitation occurred
-
-The translation:
-
-``` mermaid
+```mermaid
 flowchart LR
 
 A[Retrieval Information]
@@ -253,74 +150,39 @@ B --> C
 
 ------------------------------------------------------------------------
 
-# 8. Step 6 --- Use Controlled Lossy Translation
+## 8. Step 6 — use controlled lossy translation
 
-Lossy translation sounds negative, but uncontrolled completeness can be
-worse.
+"Lossy" sounds like a negative word, but uncontrolled completeness is usually worse in practice. Copying everything across a boundary tends to introduce unwanted coupling, unclear ownership, and accidental authority that nobody intended to grant.
 
-A complete copy can introduce:
-
--   unwanted coupling;
--   unclear ownership;
--   accidental authority.
-
-The goal is:
-
-    Preserve required meaning.
-
-    Discard unnecessary implementation detail.
-
-A translation should answer:
-
-    What must survive this boundary?
+The goal of a good translation is to preserve required meaning and deliberately discard unnecessary implementation detail. A useful question to ask when designing one: what actually has to survive this boundary for the receiving side to do its job?
 
 ------------------------------------------------------------------------
 
-# 9. Step 7 --- Record What Is Not Transferred
+## 9. Step 7 — record what wasn't transferred
 
-A mature translation boundary should describe limitations.
-
-Example:
-
-A request contains:
-
-    provider_preference = X
-
-but the execution layer cannot support provider selection.
-
-Incorrect:
-
-    Provider preference applied.
-
-Correct:
-
-    Provider preference requested but unsupported.
-
-This prevents false assumptions.
+A mature translation boundary should be honest about its own limitations. If a request specifies `provider_preference = X`, but the execution layer has no way to actually honor provider selection, the wrong record is "provider preference applied" — because it wasn't. The right record is "provider preference requested but unsupported." This small distinction matters because it prevents anyone downstream from assuming a constraint was respected when it actually got silently dropped.
 
 ------------------------------------------------------------------------
 
-# 10. Step 8 --- Audit the Invariants, Not the Wording
+## 10. Step 8 — audit the invariant, not the wording
 
-R8 exposed a weakness in early audit design.
+R8 exposed a real weakness in how the early audits were written. A fragile audit looks something like this:
 
-A fragile audit:
-
-``` python
+```python
 if "exact sentence" not found:
     fail
 ```
 
-A better audit:
+A better audit checks the actual rule the system is supposed to follow, not a specific string:
 
-``` python
-if architectural invariant is not satisfied:
+```python
+if architectural_invariant_is_not_satisfied():
     fail
 ```
 
-The difference:
+The difference matters because there are usually several valid ways to express the same underlying rule:
 
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Architecture Rule]
@@ -334,17 +196,15 @@ A --> B
 B --> C
 ```
 
-Audits should verify meaning.
+An audit that only checks wording will break the moment someone rephrases something correctly — an audit that checks the actual invariant won't.
 
 ------------------------------------------------------------------------
 
-# 11. Step 9 --- Classify Failures Before Changing Anything
+## 11. Step 9 — classify failures before changing anything
 
-Every failure should be investigated.
+Every failure deserves a bit of investigation before a fix gets written. It generally falls into one of three categories:
 
-Possible categories:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[Failure]
@@ -365,121 +225,41 @@ B --> D
 B --> E
 ```
 
-The response differs.
+**Architecture problem** — for example, no object exists to represent execution provenance. The fix is to create a new boundary.
 
-## Architecture problem
+**Implementation problem** — for example, a translator is producing incorrect output. The fix is to fix the implementation.
 
-Example:
-
-    No object represents execution provenance.
-
-Action:
-
-Create a new boundary.
+**Audit problem** — for example, the contract is correct but the checker can't recognize it. The fix is to fix the audit.
 
 ------------------------------------------------------------------------
 
-## Implementation problem
+## 12. When this method is actually worth using
 
-Example:
+This approach earns its keep when multiple subsystems are involved, when the same words are being used with different meanings in different places, when a new feature touches existing architecture, when provenance matters, or when future maintenance is genuinely expected.
 
-    Translator creates incorrect output.
-
-Action:
-
-Fix implementation.
+It's probably overkill for simple bugs, isolated UI changes, or straightforward calculations — the method is for handling ambiguity, not for slowing down every single change.
 
 ------------------------------------------------------------------------
 
-## Audit problem
+## 13. Connection to existing engineering ideas
 
-Example:
+**Domain-Driven Design.** A system may contain multiple models that use the same term to mean different things — "priority" can mean scientific priority, execution priority, or retrieval priority, and only the surrounding context tells you which.
 
-    Contract is correct but checker cannot recognize it.
+**Anti-Corruption Layers.** When two domains need to talk, translation is what stops one domain from quietly taking control of another. This is exactly the role `AcquisitionRequest` plays as it moves through `AcquisitionAdapter` toward the legacy retrieval interface.
 
-Action:
+**Architecture Decision Records.** Important decisions are worth writing down, because future developers need to know why a boundary exists, what alternatives got rejected, and what assumptions were being made at the time — none of which is visible from the code alone.
 
-Fix audit.
-
-------------------------------------------------------------------------
-
-# 12. When This Method Should Be Used
-
-This method is especially useful when:
-
--   multiple subsystems are involved;
--   the same words have different meanings;
--   a new feature touches existing architecture;
--   provenance matters;
--   future maintenance is expected.
-
-It may be unnecessary for:
-
--   simple bugs;
--   isolated UI changes;
--   straightforward calculations.
-
-The method is for ambiguity, not for every change.
+**Further reading:**
+- Evans, Eric. *Domain-Driven Design: Tackling Complexity in the Heart of Software.* Addison-Wesley, 2003.
+- Martin, Robert C. *Clean Architecture: A Craftsman's Guide to Software Structure and Design.* Prentice Hall, 2017.
+- Nygard, Michael. "Documenting Architecture Decisions." https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- Meadows, Donella H. *Thinking in Systems: A Primer.* Chelsea Green Publishing, 2008.
 
 ------------------------------------------------------------------------
 
-# 13. Connection to Existing Engineering Ideas
+## 14. Applying this to future work on the repository
 
-This approach relates to several established concepts.
-
-## Domain-Driven Design
-
-A system may contain multiple models that use similar terms differently.
-
-Example:
-
-    priority
-
-can mean:
-
--   scientific priority;
--   execution priority;
--   retrieval priority.
-
-Context determines meaning.
-
-------------------------------------------------------------------------
-
-## Anti-Corruption Layers
-
-When two domains communicate, translation prevents one domain from
-controlling another.
-
-Example:
-
-    AcquisitionRequest
-
-    through
-
-    AcquisitionAdapter
-
-    to
-
-    Legacy Retrieval Interface
-
-------------------------------------------------------------------------
-
-## Architecture Decision Records
-
-Important decisions should be recorded because future developers need to
-know:
-
--   why a boundary exists;
--   what alternatives were rejected;
--   what assumptions were made.
-
-------------------------------------------------------------------------
-
-# 14. Applying the Method to Future Repository Work
-
-The recommended workflow becomes:
-
-``` mermaid
+```mermaid
 flowchart TD
 
 A[New Requirement]
@@ -511,72 +291,14 @@ G --> H
 H --> I
 ```
 
-This is the process learned from R8.
+This is essentially the process R8 ended up teaching, written out as a repeatable sequence.
 
 ------------------------------------------------------------------------
 
-# References and Further Reading
+## Summary
 
-## Domain-Driven Design
+The context-first method doesn't promise that problems go away. What it does is reduce unnecessary changes by making sure better questions get asked before any implementation starts.
 
-Evans, Eric.
+The rough sequence is: understand the meaning, find who owns it, define the boundaries around it, translate explicitly across those boundaries, implement carefully, and audit the architecture itself rather than just the code.
 
-*Domain-Driven Design: Tackling Complexity in the Heart of Software.*
-
-Addison-Wesley, 2003.
-
-------------------------------------------------------------------------
-
-## Clean Architecture
-
-Martin, Robert C.
-
-*Clean Architecture: A Craftsman's Guide to Software Structure and
-Design.*
-
-Prentice Hall, 2017.
-
-------------------------------------------------------------------------
-
-## Architecture Decision Records
-
-Nygard, Michael.
-
-"Documenting Architecture Decisions."
-
-https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
-
-------------------------------------------------------------------------
-
-## Thinking in Systems
-
-Meadows, Donella H.
-
-*Thinking in Systems: A Primer.*
-
-Chelsea Green Publishing, 2008.
-
-------------------------------------------------------------------------
-
-# Summary
-
-The context-first method is not a promise that problems disappear.
-
-It is a way to reduce unnecessary changes by asking better questions
-before implementation.
-
-The main sequence is:
-
-    Understand meaning.
-
-    Find ownership.
-
-    Define boundaries.
-
-    Translate explicitly.
-
-    Implement carefully.
-
-    Audit the architecture.
-
-This method became one of the most reusable outcomes of the R8 work.
+This turned out to be one of the most reusable things to come out of the entire R8 effort — more reusable, arguably, than any single class or contract it produced.
