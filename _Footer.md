@@ -1,0 +1,1 @@
+Do not even think  that I know and understand fully all the details here. I am only able to read as much as I can, and I try to understand topics with the help of free LLMs.
