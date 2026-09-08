@@ -2,7 +2,7 @@ Graphs were always mysterious to me so why not do some wild shit with it ;D. I w
 
 ## Scope
 
-This document is me explaining to myself (and to anyone reading this wiki later thanks to free LLMs) why I want to add a graph-based semantic layer to the project, and being upfront about which parts of that reasoning are solid and which parts are just a hunch for now.
+This document is me explaining to myself (and to anyone reading this wiki later) why I want to add a graph-based semantic layer to the project, and being upfront about which parts of that reasoning are solid and which parts are just a hunch for now.
 
 My short-term goal is a **Code Semantic Auditor** for LLM-generated code. In plain terms: a tool that looks at code written by a language model and checks whether it follows my project's architectural rules, not just whether it runs or passes tests.
 
@@ -10,8 +10,8 @@ My long-term goal is much less certain. I'd like to reuse the same graph system 
 
 ```mermaid
 flowchart LR
-    A[Code Semantic Auditor<br/>near-term, concrete] --> C[Shared Semantic Graph Core]
-    C -.hoped for.-> B[Scientific document processing,<br/>citation tracking, provenance,<br/>LaTeX generation, formal verification<br/>long-term, uncertain]
+    A["Code Semantic Auditor (near-term, concrete)"] --> C["Shared Semantic Graph Core"]
+    C -.->|"hoped for"| B["Scientific docs / citation tracking / provenance / LaTeX / formal verification (long-term, uncertain)"]
 ```
 
 **A note worth reading.** Putting a code-auditing tool and a scientific-knowledge tool under one "semantic graph" plan is a real risk, not just a big ambition, and it's a risk I'm taking mostly alone, which makes it worth naming clearly. These are different problems. They need different kinds of nodes, they break in different ways, and I'll use the graph for different reasons depending on which one I'm working on. I'm assuming one shared design can serve both, but that's an assumption, not something I know yet. Tools built to do "everything" often end up doing nothing very well, because the ideas that make code analysis useful (calls, scopes, types) are not the same ideas that make scientific claims useful (evidence, arguments, citations). A safer way for me to think about this: let the scientific use case shape where I leave room to extend the design, but not treat it as an equal requirement from day one.
@@ -54,9 +54,9 @@ Drawn out, those three examples look like this:
 
 ```mermaid
 graph LR
-    main[main.py] -- IMPORTS --> evidence[research.evidence]
-    main -- CALLS --> summary["get_reading_summary()"]
-    Claim001 -- SUPPORTED_BY --> Paper001
+    main["main.py"] -->|IMPORTS| evidence["research.evidence"]
+    main -->|CALLS| summary["get_reading_summary()"]
+    Claim001["Claim001"] -->|SUPPORTED_BY| Paper001["Paper001"]
 ```
 
 Here's roughly what that looks like as plain Python, before any graph library gets involved:
@@ -99,10 +99,8 @@ The benefit I'm after is that this lets the system catch architectural violation
 
 ```mermaid
 graph LR
-    subgraph RDF triple
-        S[ApplicationComponent] -- mutates --> O[ScientificState]
-    end
-    O -. "OWL rule says: not allowed" .-> S
+    S["ApplicationComponent"] -->|mutates| O["ScientificState"]
+    O -.->|"not allowed, per OWL rule"| S
 ```
 
 **A note worth reading.** Working with RDF is a reasonable long-term goal, but it comes with real costs that I've skipped over here. OWL reasoning, especially the more expressive parts of OWL, does not scale well. Large OWL knowledge bases with rich rules run into real performance walls — that's exactly why lighter versions like OWL-RL and OWL 2 EL exist, and why systems built for scale, like SAOR ("Scalable Authoritative OWL Reasoning"), had to deliberately cut down the rules they support just to run on web-sized data. OWL also has a reputation for being hard to use on its own: papers on the topic describe it as complex and hard for people without a background in logic to write and debug correctly. That matters a lot for me specifically, since I'm the only one who'll be maintaining this — I'm not an ontology specialist, and future-me debugging this at 11pm won't be either. I should say clearly which part of OWL (if any) I'm actually targeting, and treat "works with RDF" and "uses OWL reasoning" as two separate decisions with very different price tags. Exporting to RDF is cheap and low-risk. Relying on OWL reasoning to catch architecture violations is a much bigger and less certain bet — one I could likely put off for a long while by using something simpler, like a small rule engine or hand-written graph queries, before OWL's extra power is actually needed.
@@ -139,12 +137,12 @@ Semantic Graph Model → Graph Backend Adapter → Graph Processing Library
 
 ```mermaid
 flowchart TD
-    Model[Semantic Graph Model] --> Adapter[Graph Backend Adapter]
-    Adapter --> NX[NetworkX<br/>prototyping]
-    Adapter --> IG[igraph<br/>production analysis]
-    Adapter --> GT[graph-tool<br/>massive graphs]
-    Adapter --> SNAP[SNAP<br/>fast algorithms]
-    Adapter --> SciPy[SciPy<br/>sparse/numeric ops]
+    Model["Semantic Graph Model"] --> Adapter["Graph Backend Adapter"]
+    Adapter --> NX["NetworkX (prototyping)"]
+    Adapter --> IG["igraph (production analysis)"]
+    Adapter --> GT["graph-tool (massive graphs)"]
+    Adapter --> SNAP["SNAP (fast algorithms)"]
+    Adapter --> SciPy["SciPy (sparse / numeric ops)"]
 ```
 
 Candidate libraries:
@@ -192,13 +190,13 @@ class NetworkXAdapter(GraphBackendAdapter):
 
 ```mermaid
 flowchart TD
-    G1[G1 Semantic Graph Core] --> G2[G2 NetworkX Backend]
-    G2 --> G3[G3 Connect Current Code Auditor]
-    G3 --> G4[G4 RDF Export]
-    G4 --> G5[G5 OWL Ontology Layer]
-    G3 --> G7a[G7 rules, traversal-only version]
-    G2 --> G6[G6 Graph Backend Benchmarking]
-    G5 --> G7[G7 Semantic Reasoning Rules, full version]
+    G1["G1 Semantic Graph Core"] --> G2["G2 NetworkX Backend"]
+    G2 --> G3["G3 Connect Current Code Auditor"]
+    G3 --> G4["G4 RDF Export"]
+    G4 --> G5["G5 OWL Ontology Layer"]
+    G3 --> G7a["G7 rules (traversal-only version)"]
+    G2 --> G6["G6 Graph Backend Benchmarking"]
+    G5 --> G7["G7 Semantic Reasoning Rules (full version)"]
     G6 -.-> G2
 
     style G7a fill:#dfe,stroke:#333
@@ -290,8 +288,7 @@ classDiagram
     SoftwareComponent <|-- ApplicationComponent
     SoftwareComponent <|-- ScientificComponent
     SoftwareComponent <|-- RetrievalComponent
-
-    ApplicationComponent ..> ScientificComponent : imports, calls, creates,\nreads, writes, mutates
+    ApplicationComponent ..> ScientificComponent : imports / calls / creates / reads / writes / mutates
 ```
 
 **A note worth reading.** This is where the cost of OWL stops being theoretical for me. Before building a full ontology layer, it would be worth trying the "forbidden dependency" rules from G7 as plain graph queries or a simple rules engine first (see the code snippet under G7), and only reaching for OWL if that turns out not to be enough. I should let a concrete need justify OWL's complexity, not adopt it just because it's the standard way to add "semantic meaning."
@@ -351,9 +348,9 @@ A rough idea of "how it was transformed" using PROV-O terms instead of inventing
 
 ```mermaid
 graph LR
-    Agent(["Agent<br/>(e.g. LLM / script)"]) -- wasAssociatedWith --> Activity["Activity<br/>(the transformation)"]
-    Activity -- used --> EntityBefore["Entity<br/>(before)"]
-    Activity -- wasGeneratedBy --> EntityAfter["Entity<br/>(after)"]
+    Agent["Agent (e.g. LLM or script)"] -->|wasAssociatedWith| Activity["Activity (the transformation)"]
+    Activity -->|used| EntityBefore["Entity (before)"]
+    Activity -->|wasGeneratedBy| EntityAfter["Entity (after)"]
 ```
 
 ```python
