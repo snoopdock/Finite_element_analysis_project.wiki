@@ -284,6 +284,19 @@ The semantic graph remains the source of truth.
 NetworkX becomes only a computation backend.
 
 ------------------------------------------------------------------------
+## Evidence
+
+Validation workflow:
+
+.github/workflows/semantic_graph_validation.yml
+
+Artifact:
+
+semantic_graph_validation.json
+
+Validation type:
+
+Automated CI verification
 
 # Final G1 Statement
 
