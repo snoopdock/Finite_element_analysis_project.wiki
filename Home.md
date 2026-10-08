@@ -7,6 +7,8 @@ Welcome to the architectural and educational wiki for the FEA Knowledge Base Pip
 This repository contains an automated system that builds a comprehensive Finite Element Method (FEM) guideline by continuously searching academic sources (arXiv, Wikipedia), extracting knowledge using Large Language Models (Cloudflare Workers AI), and synthesizing it into a LaTeX document.
 
 While the end goal is an FEM textbook, the true engineering value of this repository lies in **two standalone, reusable modules** that solve the most common and frustrating problems in LLM application development.
+## Wiki Entries
+[Architecture Overview](Architecture-Overview)
 
 ## The Core Reusable Modules
 
