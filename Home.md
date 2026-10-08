@@ -143,18 +143,115 @@ The architecture of the parsing and extraction modules is heavily informed by ac
 *   [SGLang](https://github.com/sgl-project/sglang) — *Structured generation language and RadixAttention.*
 *   [OpenAI Structured Outputs](https://platform.openai.com/docs/guides/structured-outputs) — *Industry standard for JSON schema enforcement.*
 
-## Repository Structure
+# Repository Structure — `stage1/section-uuids`
+
+> **Scope:** Architecture-level repository map for the [`stage1/section-uuids`](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids) branch of [`snoopdock/Finite_element_analysis_project`](https://github.com/snoopdock/Finite_element_analysis_project).  
+> **Source:** The [README on this branch](https://github.com/snoopdock/Finite_element_analysis_project/blob/stage1/section-uuids/README.md), consulted on 2026-10-08.  
+> **Verification note:** The structure below reproduces the locations explicitly documented by that README. It is an **architectural overview, not an exhaustive filesystem listing**. Nested folders and individual filenames other than those documented in the README have not been independently verified. The branch may change over time.
+
+## 1. Overview
+
+The repository implements an iterative, evidence-backed pipeline for producing a Finite Element Method (FEM) technical guideline. The README describes four major phases: **RESEARCH → EXTRACT → WRITE → ASSEMBLE**. Supporting subsystems handle state, scoring and quality checks, configuration, audits, and optional formal verification.
+
+## 2. Documented repository tree
 
 ```text
-.
-├── llms_response_extractor.py  # API response text extraction (Transport Layer)
-├── llm_parser.py               # LLM JSON output parsing (Content Layer)
-├── pipeline.py                 # Main orchestration (4-phase pipeline)
-├── config.yaml                 # Budget, model, and phase configuration
-├── requirements.txt            # Python dependencies
-└── .github/workflows/
-    └── FEA-pipeline.yml        # GitHub Actions automation (Cron/Manual)
+Finite_element_analysis_project/
+├── main.py               # Pipeline entry point
+├── config.yaml           # Runtime configuration, weights and budgets
+├── requirements.txt      # Python dependencies (referenced by setup instructions)
+├── README.md             # Project overview and usage
+├── core/                 # Orchestration, persistent state and graph code
+├── research/             # Research acquisition and source/OCR helpers
+├── processing/           # LLM response parsing and LaTeX generation
+├── analysis/             # Scoring, OAA loop, attention and quality checks
+├── writing/              # Section writing, merging and splitting
+├── formal/               # Optional solver adapters / Lean integration
+├── specs/                # YAML contracts and invariants
+├── scripts/              # Audits for invariants and pipeline stages
+├── tests/                # Automated tests
+├── audits/               # Audit resources (README references audits/fixtures)
+│   └── fixtures/         # Deterministic test/audit fixtures
+├── state/                # Runtime state
+└── output/               # Generated outputs
 ```
+
+**Interpretation:** These paths are named in the README; the tree groups them for orientation. Their existence and exact contents in the latest branch commit should be checked against GitHub. Generated/state directories may be absent from a clean checkout or omitted from Git tracking.
+
+## 3. Directory guide
+
+| Location | Documented responsibility | Branch link |
+|---|---|---|
+| `main.py` | Orchestrates a pipeline run | [View](https://github.com/snoopdock/Finite_element_analysis_project/blob/stage1/section-uuids/main.py) |
+| `config.yaml` | Configuration, quality weights, budgets and model settings | [View](https://github.com/snoopdock/Finite_element_analysis_project/blob/stage1/section-uuids/config.yaml) |
+| `core/` | Sequencing, state and graph infrastructure | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/core) |
+| `research/` | Source discovery and data acquisition (arXiv, Wikipedia, Semantic Scholar, OCR helpers) | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/research) |
+| `processing/` | Parsing LLM output and building LaTeX | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/processing) |
+| `analysis/` | Adaptive prioritization, OAA quality loop, retrieval attention and checks | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/analysis) |
+| `writing/` | Writing and structural changes to sections | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/writing) |
+| `formal/` | Optional solver-related integrations; not active by default according to README | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/formal) |
+| `specs/` | YAML contracts and invariants | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/specs) |
+| `scripts/` | Stage checks and invariant audits | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/scripts) |
+| `tests/` | Automated regression and unit tests | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/tests) |
+| `audits/fixtures/` | Deterministic evidence fixtures referenced by testing guidance | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/audits/fixtures) |
+| `state/` | State persisted between pipeline runs | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/state) |
+| `output/` | Produced guideline files and other run outputs | [Browse](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids/output) |
+
+## 4. Logical pipeline map
+
+```mermaid
+flowchart TD
+    C[config.yaml] --> M[main.py]
+    M --> R[RESEARCH: research/]
+    R --> E[EXTRACT: processing/ and core/]
+    E --> W[WRITE: writing/]
+    W --> A[ASSEMBLE: processing/]
+    A --> O[state/ and output/]
+    Q[analysis/: scoring and OAA checks] --> M
+    S[specs/: contracts and invariants] -. constraints .-> M
+    T[tests/ and scripts/: validation] -. checks .-> M
+    F[formal/: optional verification] -. optional .-> M
+```
+
+This diagram is a **conceptual mapping** of README-described responsibilities, not a call graph extracted from source imports.
+
+## 5. How to obtain the exact, complete tracked-file tree
+
+From a checkout of this branch, run:
+
+```bash
+git clone --branch stage1/section-uuids --single-branch \
+  https://github.com/snoopdock/Finite_element_analysis_project.git
+cd Finite_element_analysis_project
+
+git rev-parse HEAD
+# Exact Git-tracked paths, reproducible for this commit:
+git ls-tree -r --name-only HEAD > tracked-files.txt
+```
+
+For a pretty terminal tree on a machine with `tree` installed:
+
+```bash
+tree -a -I '.git|__pycache__|.pytest_cache|.venv|venv' > repository-tree.txt
+```
+
+**Important:** `git ls-tree` reflects tracked files; `tree` includes local generated and untracked files. Pinning a commit SHA alongside the exported tree is recommended for a reproducible wiki snapshot.
+
+## 6. Relationship to the section-UUID branch
+
+The branch name signals the development focus on section identities. This page intentionally **does not assert specific UUID fields, algorithms, APIs, migration behavior or implementation completeness** without a source-code audit. Those details should be documented separately, with links to concrete modules, tests and an identified commit.
+
+## 7. Related navigation
+
+- [Wiki Home](https://github.com/snoopdock/Finite_element_analysis_project/wiki)
+- [Repository README (this branch)](https://github.com/snoopdock/Finite_element_analysis_project/blob/stage1/section-uuids/README.md)
+- [Branch source browser](https://github.com/snoopdock/Finite_element_analysis_project/tree/stage1/section-uuids)
+- [Repository Actions](https://github.com/snoopdock/Finite_element_analysis_project/actions)
+
+---
+
+*Maintenance policy: Update the structure after significant directory changes, indicate the audited commit SHA, and do not equate a README description with verified runtime behavior.*
+
 
 ## Getting Started
 
