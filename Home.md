@@ -97,6 +97,7 @@ FEA Knowledge Base Pipeline
 - [G3.0 : Semantic Graph Reasoning Engine Foundation](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3.0-:-Semantic-Graph-Reasoning-Engine-Foundation) — G3.0 implementation foundation and contracts.
 
 - [G3: Revised Roadmap](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3:-Revised-Roadmap)
+- [G3: Completion Record](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3:-Completion-Record)
 
 ### 7. G3 — literature reviews and integration notes
 
