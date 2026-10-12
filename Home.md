@@ -96,6 +96,8 @@ FEA Knowledge Base Pipeline
 - [G3: Neural‐Symbolic Graph Reasoning](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3:-Neural%E2%80%90Symbolic-Graph-Reasoning) — Neural-symbolic reasoning concepts and architectural boundaries.
 - [G3.0 : Semantic Graph Reasoning Engine Foundation](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3.0-:-Semantic-Graph-Reasoning-Engine-Foundation) — G3.0 implementation foundation and contracts.
 
+- [G3: Revised Roadmap](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3:-Revised-Roadmap)
+
 ### 7. G3 — literature reviews and integration notes
 
 - [G3: Graph Neural Networks Meet Neural‐Symbolic Computing — Review and Impact on G3](https://github.com/snoopdock/Finite_element_analysis_project/wiki/G3:-Graph-Neural-Networks-Meet-Neural%E2%80%90Symbolic-Computing-%E2%80%94-Review-and-Impact-on-G3) — Research review and implications for candidate knowledge and verification.
